@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Tyre Product Finance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .flow-step {
+            border-left: 2px dashed #94a3b8; /* slate-400 */
+            position: relative;
+            padding-left: 2rem; /* Increased padding for better spacing */
+        }
+        .flow-step::before {
+            content: '';
+            position: absolute;
+            left: -9px;
+            top: 16px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 2px solid #94a3b8;
+        }
+        .flow-step.active::before {
+            background-color: #f59e0b; /* amber-500 */
+            border-color: #b45309; /* amber-700 */
+        }
+        .option-button {
+            transition: all 0.3s ease;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .option-button.selected {
+            background-color: #f59e0b;
+            color: #ffffff;
+            box-shadow: 0 4px 14px -2px rgba(245, 158, 11, 0.5);
+        }
+        .result-card {
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid;
+            transition: all 0.5s ease;
+        }
+        .result-card-success { border-left-color: #22c55e; }
+        .result-card-fail { border-left-color: #ef4444; }
+        .result-card-bypass { border-left-color: #64748b; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .loan-tabs .selected {
+            background-color: #f59e0b;
+            color: #ffffff;
+        }
+        .loan-tabs button {
+            border: 1px solid #e2e8f0;
+        }
+        /* New highlight rule for the warranty select dropdown */
+        .flow-step.active #warranty-select {
+            border-color: #f59e0b;
+            border-width: 2px;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.5);
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-12">
+            <h1 class="text-5xl font-bold text-slate-900 leading-tight">Tyre Product Finance</h1>
+            <p class="mt-4 text-xl text-slate-600 max-w-3xl mx-auto">An interactive walkthrough of the loan application process, designed for a seamless and intuitive user experience. This tool demonstrates our streamlined approach to loan origination, leveraging digital surrogates for efficient risk assessment.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <main class="lg:col-span-2">
+                <div class="bg-white p-6 md:p-10 rounded-2xl shadow-xl">
+                    <h2 class="text-2xl font-semibold mb-6 text-slate-900">Application Journey Simulation</h2>
+                    
+                    <!-- Step 1: Initial Details -->
+                    <div id="step-1" class="flow-step active mb-8">
+                        <h3 class="text-xl font-semibold mb-2 text-slate-800">Step 1: Customer & Asset Details</h3>
+                        <p class="text-slate-600 mb-4 text-sm">Collect fundamental customer and vehicle information.</p>
+                        <div class="mb-4">
+                            <label for="mobile-number" class="block text-sm font-medium text-slate-700">Customer Mobile Number</label>
+                            <input type="tel" id="mobile-number" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500" placeholder="e.g., 9876543210" maxlength="10">
+                            <p id="mobile-error" class="error-message hidden">Please enter a valid 10-digit mobile number.</p>
+                        </div>
+                        <div class="mb-6">
+                            <label for="asset-type" class="block text-sm font-medium text-slate-700">Asset Type</label>
+                            <select id="asset-type" onchange="toggleTyreFields()" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                                <option value="" disabled selected>Select an Asset Type</option>
+                                <option value="Tyre">Tyre</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div id="tyre-fields" class="hidden space-y-4 mb-6 p-4 bg-slate-50 rounded-lg">
+                            <h4 class="text-base font-semibold text-slate-800">Tyre-Specific Details</h4>
+                            <div>
+                                <label for="vehicle-number" class="block text-sm font-medium text-slate-700">Vehicle Registration Number</label>
+                                <input type="text" id="vehicle-number" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500" placeholder="e.g., MH14AA1234" maxlength="10" oninput="this.value = this.value.toUpperCase()">
+                            </div>
+                            <div>
+                                <label for="num-tyres" class="block text-sm font-medium text-slate-700">Number of Tyres</label>
+                                <select id="num-tyres" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                                    <option value="" disabled selected>Select number of tyres</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="vehicle-type" class="block text-sm font-medium text-slate-700">Vehicle Type</label>
+                                <select id="vehicle-type" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                                    <option value="" disabled selected>Select a vehicle type</option>
+                                    <option value="Personal">Personal</option>
+                                    <option value="Commercial">Commercial</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="validateAndProceed()" class="option-button w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg">Proceed</button>
+                    </div>
+
+                    <!-- Step 2: Loan Details -->
+                    <div id="step-2" class="flow-step mb-8 hidden">
+                        <h3 class="text-xl font-semibold mb-2 text-slate-800">Step 2: Loan Details</h3>
+                        <p class="text-slate-600 mb-4 text-sm">Select the loan amount range to determine the next steps.</p>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-slate-700">Loan Amount</label>
+                            <div class="flex rounded-lg overflow-hidden border border-slate-300 shadow-sm mt-1 loan-tabs">
+                                <button id="loan-less-20k" onclick="handleLoanAmountSelection('<20K')" class="flex-1 px-4 py-2 text-sm font-medium text-center transition-colors duration-200">
+                                    &lt; ₹20,000
+                                </button>
+                                <button id="loan-more-20k" onclick="handleLoanAmountSelection('>20K')" class="flex-1 px-4 py-2 text-sm font-medium text-center transition-colors duration-200">
+                                    &gt; ₹20,000
+                                </button>
+                            </div>
+                            <p id="loan-amount-error" class="error-message hidden">Please select a loan amount range.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Warranty Decision -->
+                    <div id="step-3" class="flow-step mb-8 hidden">
+                        <h3 class="text-xl font-semibold mb-2 text-slate-800">Step 3: Surrogate & Risk Assessment</h3>
+                        <p class="text-slate-600 mb-4 text-sm">For loans over ₹20,000, a surrogate is required. The customer can provide a valid Tyre Warranty or a successful Vaahan API check.</p>
+                        <select id="warranty-select" onchange="setWarranty()" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                            <option value="" disabled selected>Select Warranty Status</option>
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                        </select>
+                    </div>
+
+                    <!-- Step 4: Vaahan Check -->
+                    <div id="step-4" class="flow-step mb-8 hidden">
+                        <h3 class="text-xl font-semibold mb-2 text-slate-800">Step 4: Vaahan API Verification</h3>
+                        <p class="text-slate-600 mb-4 text-sm">Simulate the Vaahan API check to verify vehicle ownership. Up to 2 attempts are allowed.</p>
+                        <div id="vaahan-attempts" class="mb-2 text-sm font-medium text-slate-500">Remaining Attempts: 2</div>
+                        <div class="flex flex-wrap gap-4">
+                            <button onclick="runVaahan('success')" class="option-button flex-1 bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-2 px-4 rounded-lg">Simulate: Vaahan Success</button>
+                            <button id="vaahan-fail-btn" onclick="runVaahan('failed')" class="option-button flex-1 bg-red-100 hover:bg-red-200 text-red-800 font-semibold py-2 px-4 rounded-lg">Simulate: Vaahan Failed</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 5: RC Upload / Bypass -->
+                    <div id="step-5" class="flow-step mb-8 hidden">
+                        <h3 class="text-xl font-semibold mb-2 text-slate-800">Step 5: Contingency - Vaahan Failure</h3>
+                        <p class="text-slate-600 mb-4 text-sm">If Vaahan fails, upload the RC or select a bypass reason.</p>
+                        <div class="flex flex-wrap gap-4">
+                            <button onclick="handleRCFlow('ocr_success')" class="option-button flex-1 bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold py-2 px-4 rounded-lg">Simulate: RC OCR Success</button>
+                            <button onclick="handleRCFlow('ocr_fail')" class="option-button flex-1 bg-orange-100 hover:bg-orange-200 text-orange-800 font-semibold py-2 px-4 rounded-lg">Simulate: RC OCR Failed</button>
+                            <button onclick="handleRCFlow('bypass')" class="option-button flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 px-4 rounded-lg">Choose: Bypass RC Upload</button>
+                        </div>
+                    </div>
+
+                    <!-- Result Display -->
+                    <div id="result-display" class="mt-8"></div>
+                    <button onclick="resetFlow()" class="mt-8 w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 px-4 rounded-lg transition-all duration-300">Start New Journey</button>
+                </div>
+            </main>
+
+            <aside>
+                <div class="bg-white p-6 rounded-2xl shadow-xl sticky top-8">
+                    <h3 class="text-xl font-semibold mb-4 text-slate-900">Journey Summary & Outcomes</h3>
+                    <p class="text-slate-600 mb-6 text-sm">The chart visualizes the distribution of the main application paths based on the decisions made.</p>
+                    <div class="chart-container">
+                        <canvas id="outcomeChart"></canvas>
+                    </div>
+                    <div id="key-validations" class="mt-8">
+                        <h4 class="font-semibold text-slate-800 mb-3">Key Validations</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-2 text-sm">
+                            <li>Valid 10-digit mobile number.</li>
+                            <li>Vehicle details for 'Tyre' asset type.</li>
+                            <li>Surrogates (Warranty/Vaahan/RC) required for loans > ₹20,000.</li>
+                        </ul>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        // State management for the application flow.
+        const state = {
+            mobileNumber: null,
+            assetType: null,
+            loanRange: null,
+            vehicleNumber: null,
+            numTyres: null,
+            vehicleType: null,
+            warranty: null,
+            vaahanAttempts: 2,
+            vaahanStatus: null,
+            rcFlow: null,
+        };
+
+        // DOM element references.
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+        const step4 = document.getElementById('step-4');
+        const step5 = document.getElementById('step-5');
+        const resultDisplay = document.getElementById('result-display');
+        const vaahanAttemptsUI = document.getElementById('vaahan-attempts');
+        const vaahanFailBtn = document.getElementById('vaahan-fail-btn');
+        const mobileNumberInput = document.getElementById('mobile-number');
+        const mobileError = document.getElementById('mobile-error');
+        const assetTypeSelect = document.getElementById('asset-type');
+        const tyreFields = document.getElementById('tyre-fields');
+        const loanLess20kBtn = document.getElementById('loan-less-20k');
+        const loanMore20kBtn = document.getElementById('loan-more-20k');
+        const loanAmountError = document.getElementById('loan-amount-error');
+        const vehicleNumberInput = document.getElementById('vehicle-number');
+        const numTyresSelect = document.getElementById('num-tyres');
+        const vehicleTypeSelect = document.getElementById('vehicle-type');
+        const warrantySelect = document.getElementById('warranty-select');
+        
+        /**
+         * Resets the application state and UI to its initial condition.
+         * This function is crucial for allowing the user to start a new simulation.
+         */
+        function resetFlow() {
+            state.mobileNumber = null;
+            state.assetType = null;
+            state.loanRange = null;
+            state.vehicleNumber = null;
+            state.numTyres = null;
+            state.vehicleType = null;
+            state.warranty = null;
+            state.vaahanAttempts = 2;
+            state.vaahanStatus = null;
+            state.rcFlow = null;
+            
+            // Remove 'selected' class from all buttons.
+            document.querySelectorAll('.option-button').forEach(b => b.classList.remove('selected'));
+            
+            // Show only the first step and hide all others.
+            step1.classList.add('active');
+            step2.classList.add('hidden');
+            step2.classList.remove('active');
+            step3.classList.add('hidden');
+            step3.classList.remove('active');
+            step4.classList.add('hidden');
+            step4.classList.remove('active');
+            step5.classList.add('hidden');
+            step5.classList.remove('active');
+            
+            // Reset Vaahan UI state.
+            vaahanAttemptsUI.textContent = `Remaining Attempts: 2`;
+            vaahanFailBtn.disabled = false;
+            resultDisplay.innerHTML = '';
+            
+            // Clear all input fields and selections.
+            mobileNumberInput.value = '';
+            mobileError.classList.add('hidden');
+            loanAmountError.classList.add('hidden');
+            assetTypeSelect.value = '';
+            tyreFields.classList.add('hidden');
+            vehicleNumberInput.value = '';
+            numTyresSelect.value = '';
+            vehicleTypeSelect.value = '';
+            warrantySelect.value = '';
+            loanLess20kBtn.classList.remove('selected');
+            loanMore20kBtn.classList.remove('selected');
+        }
+
+        /**
+         * Toggles the visibility of tyre-specific fields based on the asset type selection.
+         */
+        function toggleTyreFields() {
+            if (assetTypeSelect.value === 'Tyre') {
+                tyreFields.classList.remove('hidden');
+            } else {
+                tyreFields.classList.add('hidden');
+            }
+        }
+        
+        /**
+         * Validates the inputs in Step 1 and proceeds to the next relevant step.
+         * This function handles the core logic for routing the user journey.
+         */
+        function validateAndProceed() {
+            state.mobileNumber = mobileNumberInput.value.trim();
+            state.assetType = assetTypeSelect.value;
+            state.vehicleNumber = vehicleNumberInput.value.trim();
+            state.numTyres = numTyresSelect.value;
+            state.vehicleType = vehicleTypeSelect.value;
+
+            // Hide previous errors and results.
+            mobileError.classList.add('hidden');
+            resultDisplay.innerHTML = '';
+
+            // Validation for mobile number.
+            if (state.mobileNumber.length !== 10 || isNaN(state.mobileNumber)) {
+                mobileError.classList.remove('hidden');
+                displayResult('fail', 'Validation Error', 'Please enter a valid 10-digit mobile number.');
+                return;
+            }
+
+            // Validation for asset type.
+            if (state.assetType === '') {
+                displayResult('fail', 'Validation Error', 'Please select an asset type.');
+                return;
+            }
+            
+            // Logic for "Other" asset type.
+            if (state.assetType === 'Other') {
+                displayResult('bypass', 'Journey Complete', 'Since "Other" was selected, the Tyre-specific journey is bypassed. The opportunity proceeds to the next stage.');
+                step1.classList.remove('active');
+                step2.classList.add('hidden');
+                step3.classList.add('hidden');
+                step4.classList.add('hidden');
+                step5.classList.add('hidden');
+                return;
+            }
+            
+            // Logic for "Tyre" asset type.
+            if (state.vehicleNumber.length !== 10 || state.numTyres === '' || state.vehicleType === '') {
+                displayResult('fail', 'Validation Error', 'Please fill all mandatory Tyre-specific fields.');
+                return;
+            }
+            
+            // If all Step 1 validations pass, move to Step 2.
+            step1.classList.remove('active');
+            step2.classList.remove('hidden');
+            step2.classList.add('active');
+        }
+
+        /**
+         * Selects the loan amount range and proceeds to the next step.
+         */
+        function handleLoanAmountSelection(range) {
+            state.loanRange = range;
+            loanLess20kBtn.classList.remove('selected');
+            loanMore20kBtn.classList.remove('selected');
+            resultDisplay.innerHTML = '';
+            
+            if (range === '<20K') {
+                loanLess20kBtn.classList.add('selected');
+                displayResult('success', 'Journey Complete', 'Loan amount is < ₹20,000. No surrogate is required. The loan is approved.');
+                step1.classList.remove('active');
+                step2.classList.remove('active');
+                step3.classList.add('hidden');
+                step4.classList.add('hidden');
+                step5.classList.add('hidden');
+            } else { // Loan amount > 20K requires a surrogate.
+                loanMore20kBtn.classList.add('selected');
+                step2.classList.remove('active');
+                step3.classList.remove('hidden');
+                step3.classList.add('active');
+                resultDisplay.innerHTML = '';
+            }
+        }
+        
+        /**
+         * Handles the warranty selection, which serves as a primary surrogate.
+         */
+        function setWarranty() {
+            state.warranty = warrantySelect.value;
+            
+            // Hide subsequent steps.
+            step4.classList.add('hidden');
+            step4.classList.remove('active');
+            step5.classList.add('hidden');
+            step5.classList.remove('active');
+            resultDisplay.innerHTML = '';
+
+            if (state.warranty === 'yes') {
+                displayResult('success', 'Warranty Selected: Yes', 'The Vaahan journey is bypassed. The customer must upload the warranty document. The loan is approved.');
+            } else if (state.warranty === 'no') {
+                step3.classList.remove('active');
+                step4.classList.remove('hidden');
+                step4.classList.add('active');
+            }
+        }
+
+        /**
+         * Simulates the Vaahan API check.
+         * The response is used to perform a name match against the KYC.
+         */
+        function runVaahan(status) {
+            if (state.warranty !== 'no' || state.vaahanAttempts === 0) return;
+            
+            // Highlight the selected button.
+            document.querySelectorAll('#step-4 .option-button').forEach(b => b.classList.remove('selected'));
+            event.target.classList.add('selected');
+
+            state.vaahanAttempts--;
+            vaahanAttemptsUI.textContent = `Remaining Attempts: ${state.vaahanAttempts}`;
+            state.vaahanStatus = status;
+            
+            // Hide RC upload step.
+            step5.classList.add('hidden');
+            step5.classList.remove('active');
+            resultDisplay.innerHTML = '';
+
+            if (status === 'success') {
+                displayResult('success', 'Vaahan Status: Success', 'Name Match is triggered. RC upload is waived. Vehicle ownership is established, and the loan is approved.');
+            } else {
+                if (state.vaahanAttempts > 0) {
+                    displayResult('fail', `Vaahan Status: Failed (Attempt ${2 - state.vaahanAttempts})`, `The check failed. You have ${state.vaahanAttempts} attempt(s) remaining.`);
+                    if(state.vaahanAttempts === 0){
+                       vaahanFailBtn.disabled = true;
+                    }
+                    step4.classList.remove('active');
+                    step5.classList.remove('hidden');
+                    step5.classList.add('active');
+                } else {
+                    vaahanFailBtn.disabled = true;
+                    displayResult('fail', 'Vaahan Status: Failed (All Attempts Used)', 'Both Vaahan attempts have failed. The RC document must now be uploaded as a contingency.');
+                    step4.classList.remove('active');
+                    step5.classList.remove('hidden');
+                    step5.classList.add('active');
+                }
+            }
+        }
+
+        /**
+         * Handles the contingency flow for Vaahan failure (RC Upload/Bypass).
+         */
+        function handleRCFlow(choice) {
+            if (state.vaahanStatus !== 'failed') return;
+            state.rcFlow = choice;
+
+            document.querySelectorAll('#step-5 .option-button').forEach(b => b.classList.remove('selected'));
+            event.target.classList.add('selected');
+
+            switch(choice) {
+                case 'ocr_success':
+                    displayResult('success', 'RC Uploaded: OCR Success', 'RC document is successfully uploaded and verified. Name Match with KYC is triggered, and ownership is established. The loan is approved.');
+                    break;
+                case 'ocr_fail':
+                    displayResult('fail', 'RC Uploaded: OCR Failed', 'The OCR check on the RC document has failed. The opportunity is sent for manual review or requires re-upload.');
+                    break;
+                case 'bypass':
+                    displayResult('bypass', 'RC Upload Bypassed', 'A bypass reason must be selected. The loan proceeds with a modified approval based on the credit policy.');
+                    break;
+            }
+        }
+
+        /**
+         * Dynamically displays a result card with a title and message.
+         */
+        function displayResult(type, title, text) {
+            const cardType = {
+                success: 'result-card-success',
+                fail: 'result-card-fail',
+                bypass: 'result-card-bypass',
+            }[type];
+
+            resultDisplay.innerHTML = `
+                <div class="result-card ${cardType} bg-white p-6 rounded-lg shadow-md transition-all duration-500">
+                    <h4 class="font-bold text-lg mb-2 text-slate-900">${title}</h4>
+                    <p class="text-slate-600 text-sm">${text}</p>
+                </div>
+            `;
+        }
+        
+        // Setup for the outcome chart.
+        const ctx = document.getElementById('outcomeChart').getContext('2d');
+        const outcomeChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['< ₹20K', 'Warranty: Yes', 'Vaahan Success', 'Vaahan Fail -> RC/Bypass'],
+                datasets: [{
+                    label: 'Journey Paths',
+                    data: [25, 25, 40, 10], // Adjusted data to reflect the new paths.
+                    backgroundColor: [
+                        '#94a3b8', /* slate-400 */
+                        '#34d399', /* emerald-400 */
+                        '#60a5fa', /* blue-400 */
+                        '#fbbf24'  /* amber-400 */
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                family: "'Inter', sans-serif"
+                            }
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Primary Application Journey Paths',
+                        font: {
+                           size: 16,
+                           family: "'Inter', sans-serif",
+                           weight: '600'
+                        },
+                        color: '#1e293b'
+                    }
+                }
+            }
+        });
+
+        // Initial state on load.
+        resetFlow();
+    </script>
+</body>
+</html>
